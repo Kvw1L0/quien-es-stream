@@ -9,26 +9,12 @@ import {
 } from 'lucide-react';
 import DistortedCanvas from '@/components/DistortedCanvas';
 
-const FAMOUS_EMOJIS = [
-  '😎',
-  '🔥',
-  '🤩',
-  '😂',
-  '🚀',
-  '👑',
-  '🦄',
-  '⚡',
-  '🎉',
-  '❤️',
-];
-
-const AVATAR_COLORS = [
-  '#008296',
-  '#e59a24',
-  '#84bd00',
-  '#ff5500',
-  '#005566',
-  '#00b4cc',
+const CIRCUS_EMOJIS = [
+  '🎪',
+  '🤡',
+  '🦁',
+  '🎩',
+  '🤹',
 ];
 
 const OPTION_STYLES = [
@@ -59,8 +45,7 @@ const REACTION_EMOJIS = ['🔥', '😂', '🤯', '👏', '❤️', '🎉'];
 export default function MobilePlayerPage() {
   const [playerId, setPlayerId] = useState(null);
   const [nickname, setNickname] = useState('');
-  const [selectedEmoji, setSelectedEmoji] = useState(FAMOUS_EMOJIS[0]);
-  const [selectedColor, setSelectedColor] = useState(AVATAR_COLORS[0]);
+  const [selectedEmoji, setSelectedEmoji] = useState(CIRCUS_EMOJIS[0]);
   const [isJoined, setIsJoined] = useState(false);
   const [joining, setJoining] = useState(false);
 
@@ -88,13 +73,11 @@ export default function MobilePlayerPage() {
     let storedId = null;
     let storedName = null;
     let storedEmoji = null;
-    let storedColor = null;
 
     try {
       storedId = localStorage.getItem('quienes_player_id');
       storedName = localStorage.getItem('quienes_player_name');
       storedEmoji = localStorage.getItem('quienes_player_emoji');
-      storedColor = localStorage.getItem('quienes_player_color');
     } catch (e) {
       // Fallback if iOS Private Browsing blocks localStorage
     }
@@ -107,8 +90,9 @@ export default function MobilePlayerPage() {
     }
     setPlayerId(storedId);
     if (storedName) setNickname(storedName);
-    if (storedEmoji) setSelectedEmoji(storedEmoji);
-    if (storedColor) setSelectedColor(storedColor);
+    if (storedEmoji && CIRCUS_EMOJIS.includes(storedEmoji)) {
+      setSelectedEmoji(storedEmoji);
+    }
   }, []);
 
   useEffect(() => {
@@ -225,7 +209,6 @@ export default function MobilePlayerPage() {
       try {
         localStorage.setItem('quienes_player_name', nickname.trim());
         localStorage.setItem('quienes_player_emoji', selectedEmoji);
-        localStorage.setItem('quienes_player_color', selectedColor);
       } catch (err) {}
 
       const res = await fetch('/api/game', {
@@ -240,7 +223,6 @@ export default function MobilePlayerPage() {
             : null,
           name: nickname.trim(),
           emoji: selectedEmoji,
-          avatarColor: selectedColor,
         }),
       });
       const data = await res.json();
@@ -399,15 +381,15 @@ export default function MobilePlayerPage() {
 
             <div>
               <label className="block text-xs font-extrabold uppercase tracking-wider text-[#005566] mb-1.5">
-                Elige tu Emoji
+                Elige tu Ícono
               </label>
-              <div className="grid grid-cols-5 gap-2">
-                {FAMOUS_EMOJIS.map((em) => (
+              <div className="grid grid-cols-5 gap-2.5">
+                {CIRCUS_EMOJIS.map((em) => (
                   <button
                     key={em}
                     type="button"
                     onClick={() => setSelectedEmoji(em)}
-                    className={`h-11 rounded-2xl text-2xl flex items-center justify-center transition-all touch-manipulation cursor-pointer ${
+                    className={`h-13 py-2.5 rounded-2xl text-3xl flex items-center justify-center transition-all touch-manipulation cursor-pointer ${
                       selectedEmoji === em
                         ? 'bg-[#008296] scale-110 shadow-md ring-2 ring-[#005566]'
                         : 'bg-[#f6f0e6] opacity-75 hover:opacity-100'
@@ -415,27 +397,6 @@ export default function MobilePlayerPage() {
                   >
                     {em}
                   </button>
-                ))}
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-xs font-extrabold uppercase tracking-wider text-[#005566] mb-1.5">
-                Color
-              </label>
-              <div className="flex items-center justify-between gap-2">
-                {AVATAR_COLORS.map((color) => (
-                  <button
-                    key={color}
-                    type="button"
-                    onClick={() => setSelectedColor(color)}
-                    className={`w-9 h-9 rounded-full transition-transform touch-manipulation cursor-pointer ${
-                      selectedColor === color
-                        ? 'scale-125 ring-2 ring-[#005566] ring-offset-2'
-                        : 'opacity-75'
-                    }`}
-                    style={{ backgroundColor: color }}
-                  />
                 ))}
               </div>
             </div>
