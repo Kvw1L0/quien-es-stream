@@ -5,6 +5,7 @@ import {
   computeRoundProgress,
   generateOptionsForPhoto,
   inferGenderFromName,
+  DEFAULT_BRAND_CONFIG,
 } from '@/lib/gameStore';
 
 export const dynamic = 'force-dynamic';
@@ -111,6 +112,7 @@ function buildClientPayload(state, role, playerId, options = {}) {
     version: state.version,
     serverNow: now,
     phase: currentPhase,
+    brandConfig: state.brandConfig || DEFAULT_BRAND_CONFIG,
     settings: state.settings,
     playerCount: playersList.length,
     reactions: recentReactions,
@@ -595,6 +597,24 @@ export async function POST(request) {
         for (const p of state.photos) {
           p.played = false;
         }
+        await saveGameState(state);
+        break;
+      }
+
+      case 'UPDATE_BRAND_CONFIG': {
+        const { brandConfig } = body;
+        if (brandConfig && typeof brandConfig === 'object') {
+          state.brandConfig = {
+            ...(state.brandConfig || DEFAULT_BRAND_CONFIG),
+            ...brandConfig,
+          };
+          await saveGameState(state);
+        }
+        break;
+      }
+
+      case 'RESET_BRAND_CONFIG': {
+        state.brandConfig = { ...DEFAULT_BRAND_CONFIG };
         await saveGameState(state);
         break;
       }
