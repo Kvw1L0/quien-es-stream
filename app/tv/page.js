@@ -374,76 +374,48 @@ export default function TvBroadcastPage() {
       {/* ================= PHASE 2 & 3: PLAYING & REVEALED ================= */}
       {(phase === 'PLAYING' || phase === 'REVEALED') && round && (
         <div className="z-10 flex flex-col items-center justify-center w-full max-w-[1600px] px-6">
-          <div className="w-full flex flex-wrap items-center justify-center gap-5 mb-5 min-h-[88px]">
-            {multiplier > 1 && (
-              <div className="flex items-center gap-2.5 px-7 py-3 rounded-3xl bg-gradient-to-r from-[#e5a93c] via-[#ff5500] to-[#e5a93c] border-4 border-white text-white shadow-xl animate-bounce">
-                <Sparkles className="w-7 h-7 fill-white" />
-                <span className="font-display text-4xl md:text-5xl font-black uppercase tracking-wider">
-                  ¡PUNTOS x{multiplier}!
-                </span>
-              </div>
-            )}
-
-            {phase === 'PLAYING' && !isDrumrolling && (
-              <div className="flex items-center gap-6 px-10 py-3 rounded-3xl bg-white/95 border-4 border-[#008296] shadow-[0_14px_40px_rgba(0,85,102,0.2)]">
-                <span className="font-display text-5xl md:text-6xl font-black uppercase tracking-wider text-[#005566]">
-                  ¿QUIÉN ES?
-                </span>
-                {!isTimeUp && (
-                  <>
-                    <div className="h-10 w-0.5 bg-[#008296]/25" />
-                    <div
-                      className={`font-display text-5xl md:text-6xl font-black px-6 py-1 rounded-2xl transition-colors ${
-                        smoothRemainingSec <= 5
-                          ? 'bg-[#ff5500] text-white animate-bounce'
-                          : 'bg-[#008296] text-white'
-                      }`}
-                    >
-                      {smoothRemainingSec}s
-                    </div>
-                  </>
-                )}
-              </div>
-            )}
-
-            {isDrumrolling && (
-              <div className="flex items-center gap-5 px-12 py-3.5 rounded-3xl bg-[#005566] border-4 border-[#e5a93c] text-white shadow-2xl animate-drumroll">
-                <span className="font-display text-5xl md:text-6xl font-black uppercase tracking-wider text-[#e5a93c]">
-                  ¿QUIÉN ES? {drumrollSec}...
-                </span>
-              </div>
-            )}
-
-            {phase === 'REVEALED' && (
-              <div className="flex flex-wrap items-center justify-center gap-5">
-                <div className="flex items-center gap-5 px-12 py-3.5 rounded-3xl bg-gradient-to-r from-[#008296] via-[#006b7d] to-[#008296] border-4 border-[#e5a93c] text-white shadow-[0_15px_45px_rgba(0,85,102,0.35)] animate-float">
-                  <CheckCircle2 className="w-11 h-11 text-[#84bd00] shrink-0 stroke-[2.5]" />
-                  <span className="font-display text-5xl md:text-7xl font-black uppercase tracking-wide">
-                    {round.correctName}
+          {phase === 'PLAYING' && (
+            <div className="w-full flex flex-wrap items-center justify-center gap-5 mb-5 min-h-[88px]">
+              {multiplier > 1 && (
+                <div className="flex items-center gap-2.5 px-7 py-3 rounded-3xl bg-gradient-to-r from-[#e5a93c] via-[#ff5500] to-[#e5a93c] border-4 border-white text-white shadow-xl animate-bounce">
+                  <Sparkles className="w-7 h-7 fill-white" />
+                  <span className="font-display text-4xl md:text-5xl font-black uppercase tracking-wider">
+                    ¡PUNTOS x{multiplier}!
                   </span>
                 </div>
+              )}
 
-                {round.fastestWinner && (
-                  <div className="flex items-center gap-4 px-7 py-3 rounded-3xl bg-white/95 border-4 border-[#e5a93c] shadow-[0_15px_40px_rgba(229,169,60,0.4)] animate-slide-up">
-                    <div className="w-12 h-12 rounded-2xl bg-[#e5a93c] flex items-center justify-center text-[#003d4a] shadow">
-                      <Zap className="w-7 h-7 fill-current" />
-                    </div>
-                    <div className="text-left">
-                      <div className="text-xs font-extrabold uppercase tracking-wider text-[#ff5500] leading-none">
-                        MÁS RÁPIDO DE LA RONDA
+              {!isDrumrolling && (
+                <div className="flex items-center gap-6 px-10 py-3 rounded-3xl bg-white/95 border-4 border-[#008296] shadow-[0_14px_40px_rgba(0,85,102,0.2)]">
+                  <span className="font-display text-5xl md:text-6xl font-black uppercase tracking-wider text-[#005566]">
+                    ¿QUIÉN ES?
+                  </span>
+                  {!isTimeUp && (
+                    <>
+                      <div className="h-10 w-0.5 bg-[#008296]/25" />
+                      <div
+                        className={`font-display text-5xl md:text-6xl font-black px-6 py-1 rounded-2xl transition-colors ${
+                          smoothRemainingSec <= 5
+                            ? 'bg-[#ff5500] text-white animate-bounce'
+                            : 'bg-[#008296] text-white'
+                        }`}
+                      >
+                        {smoothRemainingSec}s
                       </div>
-                      <div className="font-display text-4xl font-black text-[#005566] uppercase leading-tight">
-                        {round.fastestWinner.emoji || '😎'} {round.fastestWinner.name}{' '}
-                        <span className="text-[#84bd00]">
-                          +{round.fastestWinner.pointsEarned} PTS
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
+                    </>
+                  )}
+                </div>
+              )}
+
+              {isDrumrolling && (
+                <div className="flex items-center gap-5 px-12 py-3.5 rounded-3xl bg-[#005566] border-4 border-[#e5a93c] text-white shadow-2xl animate-drumroll">
+                  <span className="font-display text-5xl md:text-6xl font-black uppercase tracking-wider text-[#e5a93c]">
+                    ¿QUIÉN ES? {drumrollSec}...
+                  </span>
+                </div>
+              )}
+            </div>
+          )}
 
           <div className="relative flex flex-col lg:flex-row items-center justify-center gap-10 w-full">
             <div className="relative flex flex-col items-center shrink-0">
@@ -494,7 +466,17 @@ export default function TvBroadcastPage() {
                 </div>
               </div>
 
-              {round.showHintOnTv && round.hintText && (
+              {/* Character Name Banner Displayed Directly BELOW the Photo when Revealed */}
+              {phase === 'REVEALED' && (
+                <div className="mt-5 flex items-center justify-center gap-5 px-12 py-3.5 rounded-3xl bg-gradient-to-r from-[#008296] via-[#006b7d] to-[#008296] border-4 border-[#e5a93c] text-white shadow-[0_15px_45px_rgba(0,85,102,0.35)] animate-slide-up">
+                  <CheckCircle2 className="w-11 h-11 text-[#84bd00] shrink-0 stroke-[2.5]" />
+                  <span className="font-display text-5xl md:text-7xl font-black uppercase tracking-wide">
+                    {round.correctName}
+                  </span>
+                </div>
+              )}
+
+              {phase === 'PLAYING' && round.showHintOnTv && round.hintText && (
                 <div className="mt-4 max-w-[650px] w-full bg-[#005566] border-l-8 border-[#e5a93c] text-white px-6 py-3.5 rounded-2xl shadow-xl flex items-center gap-4 animate-slide-up">
                   <Lightbulb className="w-8 h-8 text-[#e5a93c] shrink-0 fill-[#e5a93c]/20" />
                   <div className="text-left">
