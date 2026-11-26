@@ -26,7 +26,6 @@ import {
   Zap,
   Drum,
   Power,
-  Palette,
 } from 'lucide-react';
 import DistortedCanvas from '@/components/DistortedCanvas';
 
@@ -321,16 +320,6 @@ export default function AdminDashboardPage() {
           >
             <Smartphone className="w-4 h-4" />
             Abrir Vista Jugador (/play)
-          </a>
-
-          <a
-            href="/configurar"
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#d4af37]/20 border border-[#d4af37]/60 hover:bg-[#d4af37]/30 text-[#f5d77f] font-extrabold text-xs transition shadow"
-          >
-            <Palette className="w-4 h-4" />
-            White-Label (/configurar)
           </a>
 
           {/* Close Session / Expel All Button */}

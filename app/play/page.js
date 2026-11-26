@@ -9,41 +9,34 @@ import {
 } from 'lucide-react';
 import DistortedCanvas from '@/components/DistortedCanvas';
 
-const CIRCUS_EMOJIS = ['🎪', '🤡', '🦁', '🎩', '🤹'];
-
-const FONT_VAR_MAP = {
-  Cinzel: 'var(--font-cinzel), serif',
-  'Barlow Condensed': 'var(--font-barlow), sans-serif',
-  'Bebas Neue': 'var(--font-bebas), sans-serif',
-  Anton: 'var(--font-anton), sans-serif',
-  'Luckiest Guy': 'var(--font-luckiest), cursive',
-  Montserrat: 'var(--font-montserrat), sans-serif',
-};
+const CIRCUS_EMOJIS = [
+  '🎪',
+  '🤡',
+  '🦁',
+  '🎩',
+  '🤹',
+];
 
 const OPTION_STYLES = [
   {
     label: 'A',
-    bg: 'bg-gradient-to-r from-[#8b0a14] to-[#5c060c] active:scale-[0.97]',
-    badge: 'bg-[#d4af37] text-[#2b0205]',
-    border: 'border-[#d4af37]/70',
+    bg: 'bg-[#008296] active:bg-[#005566] active:scale-[0.97]',
+    border: 'border-[#005566]',
   },
   {
     label: 'B',
-    bg: 'bg-gradient-to-r from-[#9e3b00] to-[#662400] active:scale-[0.97]',
-    badge: 'bg-[#ff9900] text-[#2b0205]',
-    border: 'border-[#ff9900]/70',
+    bg: 'bg-[#e59a24] active:bg-[#b8740a] active:scale-[0.97]',
+    border: 'border-[#b8740a]',
   },
   {
     label: 'C',
-    bg: 'bg-gradient-to-r from-[#7a1628] to-[#4a0814] active:scale-[0.97]',
-    badge: 'bg-[#f5d77f] text-[#2b0205]',
-    border: 'border-[#f5d77f]/70',
+    bg: 'bg-[#73a900] active:bg-[#527800] active:scale-[0.97]',
+    border: 'border-[#527800]',
   },
   {
     label: 'D',
-    bg: 'bg-gradient-to-r from-[#6e0d14] to-[#3d0308] active:scale-[0.97]',
-    badge: 'bg-[#d4af37] text-[#2b0205]',
-    border: 'border-[#d4af37]/70',
+    bg: 'bg-[#ff5500] active:bg-[#c43e00] active:scale-[0.97]',
+    border: 'border-[#c43e00]',
   },
 ];
 
@@ -85,7 +78,9 @@ export default function MobilePlayerPage() {
       storedId = localStorage.getItem('quienes_player_id');
       storedName = localStorage.getItem('quienes_player_name');
       storedEmoji = localStorage.getItem('quienes_player_emoji');
-    } catch (e) {}
+    } catch (e) {
+      // Fallback if iOS Private Browsing blocks localStorage
+    }
 
     if (!storedId) {
       storedId = `p-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
@@ -110,9 +105,7 @@ export default function MobilePlayerPage() {
           ? photoCacheRef.current.photoId || ''
           : '';
         const res = await fetch(
-          `/api/game?role=player&playerId=${encodeURIComponent(
-            playerId
-          )}&knownPhotoId=${encodeURIComponent(knownId)}`,
+          `/api/game?role=player&playerId=${encodeURIComponent(playerId)}&knownPhotoId=${encodeURIComponent(knownId)}`,
           { cache: 'no-store' }
         );
         if (!res.ok) return;
@@ -156,15 +149,16 @@ export default function MobilePlayerPage() {
     }
 
     poll();
-    const interval = setInterval(() => {
-      if (!document.hidden) poll();
-    }, 900);
+    const interval = setInterval(() => { if (!document.hidden) poll(); }, 1000);
     return () => {
       active = false;
       clearInterval(interval);
     };
   }, [playerId]);
 
+  // IMPORTANT FOR iOS SAFARI:
+  // Instead of 60fps re-renders (which cancel touch/click events on iOS Safari),
+  // update at a gentle 4fps (every 250ms) and only when values meaningfully change!
   useEffect(() => {
     function tick() {
       if (gameState?.phase === 'PLAYING' && gameState?.activeRound) {
@@ -191,6 +185,7 @@ export default function MobilePlayerPage() {
           const remMs = Math.max(0, snap.remainingMs - delta);
           const prog =
             snap.durationMs > 0 ? Math.min(1, 1 - remMs / snap.durationMs) : 1;
+          // Round progress to 2 decimals so React skips unnecessary DOM updates while finger is tapping
           setSmoothProgress(Math.round(prog * 50) / 50);
           setSmoothRemainingSec(Math.ceil(remMs / 1000));
         }
@@ -255,10 +250,12 @@ export default function MobilePlayerPage() {
 
   async function handleSelectOption(optionIndex) {
     if (!playerId || !gameState?.activeRound) return;
+    // Prevent accidental double fire from onTouchStart + onClick on iOS
     const now = Date.now();
     if (now - lastTapTimeRef.current < 180) return;
     lastTapTimeRef.current = now;
 
+    // Optimistically update local state so the single-reaction bar appears immediately on iPhone
     setGameState((prev) => {
       if (!prev || !prev.activeRound) return prev;
       const prevAns =
@@ -309,6 +306,7 @@ export default function MobilePlayerPage() {
 
   async function handleSendReaction(emoji) {
     if (!playerId) return;
+    // Optimistically hide reaction bar immediately after 1 tap
     setGameState((prev) => {
       if (!prev || !prev.me?.lastAnswer) return prev;
       return {
@@ -351,57 +349,23 @@ export default function MobilePlayerPage() {
     } catch (e) {}
   }
 
-  const brand = gameState?.brandConfig || {};
-  const primaryColor = brand.primaryColor || '#d4af37';
-  const secondaryColor = brand.secondaryColor || '#5c060c';
-  const accentColor = brand.accentColor || '#ff9900';
-  const gameTitle = brand.gameTitle || '¿QUIÉN ES?';
-  const bgUrl = brand.backgroundUrl?.trim() || '/variete-bg.jpg';
-  const fontCss = FONT_VAR_MAP[brand.fontFamily] || FONT_VAR_MAP.Cinzel;
-
-  // Screen 1: Nickname + 5 Circus Emojis Registration
+  // Screen 1: Nickname + 10 Famous Emojis Registration
   if (!isJoined || !gameState?.me) {
     return (
       <main
         className="min-h-screen w-full flex flex-col items-center justify-center p-6 bg-cover bg-center touch-manipulation"
-        style={{
-          backgroundImage: `url('${bgUrl}')`,
-          '--brand-primary': primaryColor,
-          '--brand-secondary': secondaryColor,
-          '--brand-accent': accentColor,
-          '--brand-font': fontCss,
-        }}
+        style={{ backgroundImage: "url('/key-visual-bg.jpg')" }}
       >
-        <div
-          style={{
-            backgroundColor: `${secondaryColor}f2`,
-            borderColor: primaryColor,
-          }}
-          className="w-full max-w-sm backdrop-blur-md border-4 rounded-3xl p-7 shadow-[0_20px_60px_rgba(0,0,0,0.85)] mt-20"
-        >
-          {brand.logoUrl && (
-            <img
-              src={brand.logoUrl}
-              alt={brand.brandName || 'Logo'}
-              className="h-14 w-auto object-contain mx-auto mb-3"
-            />
-          )}
-
+        <div className="w-full max-w-sm bg-white/95 backdrop-blur-md border-4 border-[#008296] rounded-3xl p-7 shadow-2xl">
           <div className="text-center mb-5">
-            <h1
-              style={{ color: primaryColor }}
-              className="font-display text-4xl font-black uppercase tracking-wider drop-shadow"
-            >
-              {gameTitle}
+            <h1 className="font-display text-4xl font-black text-[#005566] uppercase tracking-wide">
+              ¿QUIÉN ES?
             </h1>
           </div>
 
-          <form onSubmit={handleJoin} className="space-y-5">
+          <form onSubmit={handleJoin} className="space-y-4">
             <div>
-              <label
-                style={{ color: primaryColor }}
-                className="block text-xs font-extrabold uppercase tracking-wider mb-1.5"
-              >
+              <label className="block text-xs font-extrabold uppercase tracking-wider text-[#005566] mb-1.5">
                 Tu Nombre o Apodo
               </label>
               <input
@@ -411,16 +375,12 @@ export default function MobilePlayerPage() {
                 placeholder="Ej. Camila"
                 value={nickname}
                 onChange={(e) => setNickname(e.target.value)}
-                style={{ borderColor: `${primaryColor}88` }}
-                className="w-full px-4 py-3 rounded-2xl bg-black/45 border-2 text-white placeholder-white/40 font-extrabold text-lg focus:outline-none"
+                className="w-full px-4 py-3 rounded-2xl bg-[#f6f0e6] border-2 border-[#008296]/40 text-[#005566] font-extrabold text-lg focus:outline-none focus:border-[#008296]"
               />
             </div>
 
             <div>
-              <label
-                style={{ color: primaryColor }}
-                className="block text-xs font-extrabold uppercase tracking-wider mb-1.5"
-              >
+              <label className="block text-xs font-extrabold uppercase tracking-wider text-[#005566] mb-1.5">
                 Elige tu Ícono
               </label>
               <div className="grid grid-cols-5 gap-2.5">
@@ -429,21 +389,10 @@ export default function MobilePlayerPage() {
                     key={em}
                     type="button"
                     onClick={() => setSelectedEmoji(em)}
-                    style={
+                    className={`h-13 py-2.5 rounded-2xl text-3xl flex items-center justify-center transition-all touch-manipulation cursor-pointer ${
                       selectedEmoji === em
-                        ? {
-                            backgroundColor: primaryColor,
-                            borderColor: '#ffffff',
-                          }
-                        : {
-                            backgroundColor: 'rgba(0,0,0,0.45)',
-                            borderColor: `${primaryColor}55`,
-                          }
-                    }
-                    className={`py-2.5 rounded-2xl text-3xl flex items-center justify-center border-2 transition-all touch-manipulation cursor-pointer ${
-                      selectedEmoji === em
-                        ? 'scale-110 shadow-lg'
-                        : 'opacity-75 hover:opacity-100'
+                        ? 'bg-[#008296] scale-110 shadow-md ring-2 ring-[#005566]'
+                        : 'bg-[#f6f0e6] opacity-75 hover:opacity-100'
                     }`}
                   >
                     {em}
@@ -455,11 +404,7 @@ export default function MobilePlayerPage() {
             <button
               type="submit"
               disabled={joining || !nickname.trim()}
-              style={{
-                background: `linear-gradient(90deg, ${primaryColor}, ${accentColor})`,
-                color: '#2b0205',
-              }}
-              className="w-full py-4 rounded-2xl font-display font-black text-2xl uppercase tracking-wider shadow-xl active:scale-98 disabled:opacity-50 touch-manipulation cursor-pointer"
+              className="w-full py-4 rounded-2xl bg-[#008296] hover:bg-[#006b7d] text-white font-display font-black text-2xl uppercase tracking-wider shadow-lg active:scale-98 disabled:opacity-50 touch-manipulation cursor-pointer"
             >
               {joining ? 'CONECTANDO...' : 'ENTRAR A JUGAR'}
             </button>
@@ -484,37 +429,21 @@ export default function MobilePlayerPage() {
     <main
       className="min-h-screen w-full flex flex-col justify-center p-4 pb-8 max-w-md mx-auto select-none touch-manipulation bg-cover bg-center"
       style={{
-        backgroundImage: `url('${bgUrl}')`,
+        backgroundImage: "url('/key-visual-bg.jpg')",
         WebkitTapHighlightColor: 'transparent',
-        '--brand-primary': primaryColor,
-        '--brand-secondary': secondaryColor,
-        '--brand-accent': accentColor,
-        '--brand-font': fontCss,
       }}
     >
       {/* ================= LOBBY OR RANKING STATE ON MOBILE ================= */}
       {(phase === 'LOBBY' || phase === 'RANKING') && (
-        <div className="flex-1 flex flex-col items-center justify-center text-center px-2 my-4 gap-4 mt-20">
-          <div
-            style={{
-              backgroundColor: `${secondaryColor}f2`,
-              borderColor: primaryColor,
-            }}
-            className="border-4 rounded-3xl p-7 shadow-2xl w-full"
-          >
-            <div
-              style={{ backgroundColor: `${primaryColor}25` }}
-              className="w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-3 animate-pulse"
-            >
-              <Sparkles className="w-9 h-9" style={{ color: primaryColor }} />
+        <div className="flex-1 flex flex-col items-center justify-center text-center px-2 my-4 gap-4">
+          <div className="bg-white/95 border-4 border-[#008296] rounded-3xl p-7 shadow-2xl w-full">
+            <div className="w-16 h-16 rounded-2xl bg-[#008296]/15 flex items-center justify-center mx-auto mb-3 animate-pulse">
+              <Sparkles className="w-9 h-9 text-[#008296]" />
             </div>
-            <h2
-              style={{ color: primaryColor }}
-              className="font-display text-3xl font-black uppercase mb-1"
-            >
+            <h2 className="font-display text-3xl font-black text-[#005566] uppercase mb-1">
               ¡ATENTO A LA PANTALLA!
             </h2>
-            <p className="text-amber-100/85 font-bold text-sm">
+            <p className="text-[#005566]/80 font-bold text-sm">
               Mira la pantalla gigante para seguir la partida y la próxima foto.
             </p>
           </div>
@@ -523,62 +452,35 @@ export default function MobilePlayerPage() {
 
       {/* ================= PLAYING OR REVEALED STATE ================= */}
       {(phase === 'PLAYING' || phase === 'REVEALED') && round && (
-        <div className="flex-1 flex flex-col items-center justify-center gap-2.5 my-2 mt-16">
+        <div className="flex-1 flex flex-col items-center justify-center gap-2.5 my-2">
           {/* Top Header Pill SEPARATED above the face frame */}
           <div className="w-full flex flex-wrap items-center justify-center gap-2">
             {multiplier > 1 && (
-              <div
-                style={{
-                  background: `linear-gradient(90deg, ${primaryColor}, ${accentColor})`,
-                  color: '#2b0205',
-                }}
-                className="px-4 py-1 rounded-full border-2 border-white font-display font-black text-lg uppercase shadow"
-              >
+              <div className="px-4 py-1 rounded-full bg-gradient-to-r from-[#e5a93c] to-[#ff5500] border-2 border-white text-white font-display font-black text-lg uppercase shadow">
                 ¡PUNTOS x{multiplier}!
               </div>
             )}
 
             {phase === 'PLAYING' && !isDrumrolling && (
               <div
-                style={{
-                  backgroundColor:
-                    !isTimeUp && smoothRemainingSec <= 5
-                      ? accentColor
-                      : secondaryColor,
-                  borderColor: primaryColor,
-                  color:
-                    !isTimeUp && smoothRemainingSec <= 5 ? '#2b0205' : primaryColor,
-                }}
-                className={`px-6 py-1 rounded-full font-display font-black text-2xl uppercase tracking-wider border-2 shadow-lg ${
-                  !isTimeUp && smoothRemainingSec <= 5 ? 'animate-bounce' : ''
+                className={`px-6 py-1 rounded-full font-display font-black text-2xl uppercase tracking-wider border-2 shadow-md ${
+                  !isTimeUp && smoothRemainingSec <= 5
+                    ? 'bg-[#ff5500] border-white text-white animate-bounce'
+                    : 'bg-[#005566] border-[#008296] text-white'
                 }`}
               >
-                {isTimeUp ? gameTitle : `${gameTitle} • ${smoothRemainingSec}s`}
+                {isTimeUp ? '¿QUIÉN ES?' : `¿QUIÉN ES? • ${smoothRemainingSec}s`}
               </div>
             )}
 
             {isDrumrolling && (
-              <div
-                style={{
-                  backgroundColor: secondaryColor,
-                  borderColor: primaryColor,
-                  color: primaryColor,
-                }}
-                className="px-6 py-1 rounded-full border-2 font-display font-black text-2xl uppercase tracking-wider shadow-lg animate-drumroll"
-              >
-                {gameTitle} {drumrollSec}...
+              <div className="px-6 py-1 rounded-full bg-[#005566] border-2 border-[#e5a93c] text-[#e5a93c] font-display font-black text-2xl uppercase tracking-wider shadow-lg animate-drumroll">
+                ¿QUIÉN ES? {drumrollSec}...
               </div>
             )}
 
             {phase === 'REVEALED' && (
-              <div
-                style={{
-                  backgroundColor: secondaryColor,
-                  borderColor: primaryColor,
-                  color: primaryColor,
-                }}
-                className="px-6 py-1 rounded-full border-2 font-display font-black text-2xl uppercase tracking-wider shadow-lg"
-              >
+              <div className="px-6 py-1 rounded-full bg-[#008296] border-2 border-[#e5a93c] text-white font-display font-black text-2xl uppercase tracking-wider shadow-lg">
                 {round.correctName}
               </div>
             )}
@@ -586,15 +488,15 @@ export default function MobilePlayerPage() {
 
           {/* Synchronized Distorted Face on Mobile */}
           <div
-            style={{
-              backgroundColor: secondaryColor,
-              borderColor: primaryColor,
-            }}
-            className={`relative w-44 h-44 sm:w-52 sm:h-52 rounded-3xl overflow-hidden border-4 p-1.5 shadow-2xl ${
-              isDrumrolling ? 'animate-drumroll' : ''
+            className={`relative w-44 h-44 sm:w-52 sm:h-52 rounded-3xl overflow-hidden border-4 bg-white p-1.5 shadow-xl ${
+              isDrumrolling
+                ? 'border-[#e5a93c] animate-drumroll'
+                : multiplier > 1
+                ? 'border-[#e5a93c]'
+                : 'border-[#008296]'
             }`}
           >
-            <div className="relative w-full h-full rounded-2xl overflow-hidden bg-[#1a0103]">
+            <div className="relative w-full h-full rounded-2xl overflow-hidden bg-[#003d4a]">
               <DistortedCanvas
                 imageSrc={round.imageData}
                 progress={smoothProgress}
@@ -604,10 +506,7 @@ export default function MobilePlayerPage() {
               />
               {isDrumrolling && (
                 <div className="absolute inset-0 bg-black/45 flex items-center justify-center">
-                  <span
-                    style={{ color: primaryColor }}
-                    className="font-display text-7xl font-black animate-ping"
-                  >
+                  <span className="font-display text-7xl font-black text-[#e5a93c] animate-ping">
                     {drumrollSec}
                   </span>
                 </div>
@@ -615,10 +514,9 @@ export default function MobilePlayerPage() {
               {phase === 'PLAYING' && !isTimeUp && (
                 <div className="absolute bottom-0 left-0 right-0 h-2 bg-black/50">
                   <div
-                    className="h-full"
+                    className="h-full bg-gradient-to-r from-[#00b4cc] to-[#84bd00]"
                     style={{
                       width: `${Math.max(0, (1 - smoothProgress) * 100)}%`,
-                      background: `linear-gradient(90deg, ${primaryColor}, ${accentColor})`,
                     }}
                   />
                 </div>
@@ -628,17 +526,8 @@ export default function MobilePlayerPage() {
 
           {/* Hint Pill on Mobile if Director turned it on */}
           {round.showHintOnTv && round.hintText && (
-            <div
-              style={{
-                backgroundColor: secondaryColor,
-                borderColor: primaryColor,
-              }}
-              className="w-full border-l-4 text-white px-3.5 py-2 rounded-xl shadow flex items-center gap-2 text-xs"
-            >
-              <Lightbulb
-                className="w-4 h-4 shrink-0"
-                style={{ color: primaryColor }}
-              />
+            <div className="w-full bg-[#005566] border-l-4 border-[#e5a93c] text-white px-3.5 py-2 rounded-xl shadow flex items-center gap-2 text-xs">
+              <Lightbulb className="w-4 h-4 text-[#e5a93c] shrink-0" />
               <span className="font-bold truncate">{round.hintText}</span>
             </div>
           )}
@@ -649,8 +538,7 @@ export default function MobilePlayerPage() {
               {round.options?.map((optionText, idx) => {
                 const style = OPTION_STYLES[idx % 4];
                 const isSelected = myCurrentRoundAnswer?.optionIndex === idx;
-                const hasSelection =
-                  typeof myCurrentRoundAnswer?.optionIndex === 'number';
+                const hasSelection = typeof myCurrentRoundAnswer?.optionIndex === 'number';
                 return (
                   <button
                     key={idx}
@@ -660,34 +548,25 @@ export default function MobilePlayerPage() {
                       handleSelectOption(idx);
                     }}
                     onClick={() => handleSelectOption(idx)}
-                    style={
-                      isSelected
-                        ? {
-                            backgroundColor: secondaryColor,
-                            borderColor: primaryColor,
-                            boxShadow: `0 0 25px ${primaryColor}99`,
-                          }
-                        : undefined
-                    }
                     className={`w-full flex items-center justify-between gap-3 p-3.5 rounded-2xl ${style.bg} text-left transition-all touch-manipulation cursor-pointer select-none ${
                       isSelected
-                        ? 'ring-4 ring-white border-4 scale-[1.03] z-10'
+                        ? 'ring-4 ring-white border-4 border-white scale-[1.03] shadow-[0_0_25px_rgba(255,255,255,0.7)] z-10'
                         : hasSelection
-                        ? `border-2 ${style.border} opacity-65 scale-[0.98]`
-                        : `border-2 ${style.border} shadow-lg`
+                        ? `border-b-4 ${style.border} opacity-65 scale-[0.98]`
+                        : `border-b-4 ${style.border} shadow-lg`
                     }`}
                   >
                     <div className="flex items-center gap-3 min-w-0 pointer-events-none">
                       <span
                         className={`w-8 h-8 rounded-xl flex items-center justify-center font-display font-black text-xl shrink-0 ${
                           isSelected
-                            ? 'bg-white text-[#2b0205]'
-                            : style.badge
+                            ? 'bg-white text-[#005566]'
+                            : 'bg-black/20 text-white'
                         }`}
                       >
                         {style.label}
                       </span>
-                      <span className="font-display font-black text-white text-xl sm:text-2xl uppercase tracking-wide leading-tight truncate">
+                      <span className="font-display font-black text-white text-2xl uppercase tracking-wide leading-tight truncate">
                         {optionText}
                       </span>
                     </div>
@@ -703,20 +582,11 @@ export default function MobilePlayerPage() {
 
           {/* 2) PLAYING & Timer Reached 0 -> Waiting for Admin reveal */}
           {phase === 'PLAYING' && isTimeUp && (
-            <div
-              style={{
-                backgroundColor: `${secondaryColor}f2`,
-                borderColor: primaryColor,
-              }}
-              className="w-full border-4 rounded-3xl p-5 text-center shadow-2xl"
-            >
-              <div
-                style={{ color: primaryColor }}
-                className="font-display font-black text-2xl uppercase"
-              >
+            <div className="w-full bg-white/95 border-4 border-[#008296] rounded-3xl p-5 text-center shadow-xl">
+              <div className="font-display font-black text-2xl uppercase text-[#005566]">
                 ¡MIRA LA PANTALLA GIGANTE!
               </div>
-              <div className="text-amber-100/80 text-xs font-bold mt-1">
+              <div className="text-[#005566]/80 text-xs font-bold mt-1">
                 En instantes se revelará quién es el personaje...
               </div>
             </div>
@@ -725,39 +595,31 @@ export default function MobilePlayerPage() {
           {/* 3) REVEALED: Must say strictly "CORRECTO" or "INCORRECTO" */}
           {phase === 'REVEALED' && (
             <div
-              style={{
-                backgroundColor: `${secondaryColor}f5`,
-                borderColor: myCurrentRoundAnswer?.isCorrect
-                  ? primaryColor
-                  : '#ef4444',
-              }}
-              className="w-full rounded-3xl p-5 text-center border-4 shadow-2xl text-white"
+              className={`w-full rounded-3xl p-5 text-center border-4 shadow-2xl ${
+                myCurrentRoundAnswer?.isCorrect
+                  ? 'bg-[#005566] border-[#84bd00] text-white'
+                  : 'bg-white/95 border-[#ff5500] text-[#005566]'
+              }`}
             >
               {myCurrentRoundAnswer?.isCorrect ? (
                 <>
-                  <CheckCircle2
-                    className="w-11 h-11 mx-auto mb-1"
-                    style={{ color: primaryColor }}
-                  />
-                  <div
-                    style={{ color: primaryColor }}
-                    className="font-display font-black text-3xl uppercase"
-                  >
+                  <CheckCircle2 className="w-11 h-11 text-[#84bd00] mx-auto mb-1" />
+                  <div className="font-display font-black text-3xl uppercase">
                     CORRECTO
                   </div>
-                  <div className="text-white text-lg font-extrabold mt-0.5 uppercase">
+                  <div className="text-[#e5a93c] text-lg font-extrabold mt-0.5 uppercase">
                     {round.correctName}
                   </div>
                 </>
               ) : (
                 <>
-                  <XCircle className="w-11 h-11 text-rose-400 mx-auto mb-1" />
-                  <div className="font-display font-black text-3xl uppercase text-rose-400">
+                  <XCircle className="w-11 h-11 text-[#ff5500] mx-auto mb-1" />
+                  <div className="font-display font-black text-3xl uppercase text-[#ff5500]">
                     INCORRECTO
                   </div>
-                  <div className="text-amber-100 text-base font-extrabold mt-0.5">
+                  <div className="text-[#005566] text-base font-extrabold mt-0.5">
                     Era:{' '}
-                    <span style={{ color: primaryColor }} className="uppercase">
+                    <span className="text-[#008296] uppercase">
                       {round.correctName}
                     </span>
                   </div>
@@ -768,17 +630,8 @@ export default function MobilePlayerPage() {
 
           {/* Strictly 1 Emoji Reaction allowed per question AFTER the player has answered */}
           {canSendSingleReaction && (
-            <div
-              style={{
-                backgroundColor: `${secondaryColor}f2`,
-                borderColor: primaryColor,
-              }}
-              className="w-full border-2 rounded-2xl p-2.5 text-center shadow-xl mt-1 relative z-30"
-            >
-              <div
-                style={{ color: primaryColor }}
-                className="text-[10px] font-extrabold uppercase tracking-wider mb-1"
-              >
+            <div className="w-full bg-white/95 border-2 border-[#008296]/30 rounded-2xl p-2.5 text-center shadow mt-1 relative z-30">
+              <div className="text-[10px] font-extrabold uppercase tracking-wider text-[#008296] mb-1">
                 ENVÍA 1 REACCIÓN A LA PANTALLA
               </div>
               <div className="flex items-center justify-around">
@@ -791,7 +644,7 @@ export default function MobilePlayerPage() {
                       handleSendReaction(em);
                     }}
                     onClick={() => handleSendReaction(em)}
-                    className="text-2xl p-1.5 rounded-xl bg-black/40 active:scale-125 transition-transform touch-manipulation cursor-pointer"
+                    className="text-2xl p-1.5 rounded-xl bg-[#f6f0e6] active:scale-125 transition-transform touch-manipulation cursor-pointer"
                   >
                     {em}
                   </button>
